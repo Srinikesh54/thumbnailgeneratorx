@@ -1,0 +1,976 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>YouTube Shorts Creator - Video Frame Extraction</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        font-family: 'Segoe UI', Arial, sans-serif;
+        background: #020617;
+        color: #fff;
+        margin: 0;
+        padding: 20px;
+        min-height: 100vh;
+      }
+      .header {
+        text-align: center;
+        margin-bottom: 30px;
+      }
+      .header h1 {
+        font-size: 32px;
+        margin: 0;
+        background: linear-gradient(135deg, #facc15, #22c55e);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+      .header p {
+        color: #9ca3af;
+        margin-top: 8px;
+      }
+      .tabs {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+      }
+      .tab {
+        padding: 12px 24px;
+        background: #1e293b;
+        border: 2px solid #334155;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.3s;
+      }
+      .tab:hover {
+        border-color: #22c55e;
+        transform: translateY(-2px);
+      }
+      .tab.active {
+        background: #22c55e;
+        color: #000;
+        border-color: #22c55e;
+      }
+      .content {
+        max-width: 1400px;
+        margin: 0 auto;
+      }
+      .section {
+        display: none;
+      }
+      .section.active {
+        display: block;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+      @media (max-width: 1024px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .panel {
+        background: #0f172a;
+        padding: 24px;
+        border-radius: 12px;
+        border: 1px solid #1e293b;
+      }
+      h2 {
+        margin-top: 0;
+        color: #22c55e;
+        font-size: 20px;
+      }
+      h3 {
+        color: #facc15;
+        font-size: 16px;
+        margin-top: 20px;
+      }
+      label {
+        display: block;
+        margin-top: 12px;
+        font-size: 13px;
+        color: #e5e7eb;
+        font-weight: 600;
+      }
+      input, select, button {
+        width: 100%;
+        margin-top: 6px;
+        padding: 10px 12px;
+        border-radius: 6px;
+        border: none;
+        font-size: 14px;
+      }
+      input, select {
+        background: #020617;
+        color: #e5e7eb;
+        border: 1px solid #4b5563;
+      }
+      button {
+        margin-top: 12px;
+        background: #22c55e;
+        color: #000;
+        font-weight: 700;
+        cursor: pointer;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        transition: all 0.3s;
+      }
+      button:hover {
+        background: #16a34a;
+        transform: translateY(-2px);
+      }
+      .btn-yellow {
+        background: #facc15;
+      }
+      .btn-yellow:hover {
+        background: #eab308;
+      }
+      .btn-blue {
+        background: #3b82f6;
+      }
+      .btn-blue:hover {
+        background: #2563eb;
+      }
+      .btn-red {
+        background: #ef4444;
+      }
+      .btn-red:hover {
+        background: #dc2626;
+      }
+      .preview {
+        margin-top: 18px;
+        background: #000;
+        border-radius: 10px;
+        overflow: hidden;
+        text-align: center;
+      }
+      canvas {
+        width: 100%;
+        max-width: 100%;
+        display: block;
+        border-radius: 8px;
+      }
+      video {
+        width: 100%;
+        max-width: 100%;
+        border-radius: 8px;
+        background: #000;
+      }
+      small {
+        display: block;
+        margin-top: 8px;
+        color: #9ca3af;
+        font-size: 11px;
+      }
+      .color-picker {
+        height: 45px;
+      }
+      .preset-colors {
+        display: flex;
+        gap: 8px;
+        margin-top: 8px;
+        flex-wrap: wrap;
+      }
+      .preset-color {
+        width: 45px;
+        height: 45px;
+        border-radius: 6px;
+        cursor: pointer;
+        border: 2px solid #4b5563;
+        transition: all 0.2s;
+      }
+      .preset-color:hover {
+        transform: scale(1.1);
+        border-color: #22c55e;
+      }
+      .info-box {
+        background: #1e293b;
+        padding: 16px;
+        border-radius: 8px;
+        margin-top: 12px;
+        border-left: 4px solid #22c55e;
+      }
+      .info-box p {
+        margin: 6px 0;
+        font-size: 13px;
+        color: #cbd5e1;
+      }
+      .frame-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 10px;
+        margin-top: 12px;
+      }
+      .frame-thumb {
+        position: relative;
+        cursor: pointer;
+        border-radius: 8px;
+        overflow: hidden;
+        border: 3px solid #334155;
+        transition: all 0.2s;
+      }
+      .frame-thumb:hover {
+        border-color: #22c55e;
+        transform: scale(1.05);
+      }
+      .frame-thumb.selected {
+        border-color: #facc15;
+        box-shadow: 0 0 20px rgba(250, 204, 21, 0.5);
+      }
+      .frame-thumb img {
+        width: 100%;
+        display: block;
+      }
+      .frame-time {
+        position: absolute;
+        bottom: 4px;
+        right: 4px;
+        background: rgba(0, 0, 0, 0.8);
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 10px;
+        font-weight: 700;
+      }
+      .loading {
+        text-align: center;
+        padding: 20px;
+        color: #facc15;
+        font-weight: 700;
+      }
+      .video-controls {
+        display: flex;
+        gap: 10px;
+        margin-top: 12px;
+        align-items: center;
+      }
+      .video-controls input[type="range"] {
+        flex: 1;
+      }
+      #videoPlayer {
+        max-height: 400px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <h1>🎬 YouTube Shorts Creator</h1>
+      <p>Upload VIDEO → Extract Frames → Create Thumbnails & Graphics</p>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" onclick="showSection('video')">🎥 Video Frame Extractor</div>
+      <div class="tab" onclick="showSection('thumbnail')">📸 Thumbnail Maker</div>
+      <div class="tab" onclick="showSection('graphics')">✨ Graphics Creator</div>
+    </div>
+
+    <div class="content">
+
+      <!-- VIDEO FRAME EXTRACTOR SECTION -->
+      <div id="video" class="section active">
+        <div class="grid">
+          <div class="panel">
+            <h2>🎥 Upload Your Video</h2>
+
+            <label>Select video file (MP4, MOV, AVI, etc.)</label>
+            <input id="videoInput" type="file" accept="video/*">
+
+            <div class="info-box">
+              <p><strong>📹 How it works:</strong></p>
+              <p>1. Upload your video</p>
+              <p>2. Play and pause at key moments</p>
+              <p>3. Click "Capture Frame" to save that moment</p>
+              <p>4. OR extract 10 best frames automatically</p>
+              <p>5. Use captured frames in Thumbnail/Graphics tabs</p>
+            </div>
+
+            <div id="videoPlayerContainer" style="display: none;">
+              <h3>🎬 Video Player</h3>
+              <video id="videoPlayer" controls></video>
+
+              <div class="video-controls">
+                <button class="btn-blue" onclick="captureCurrentFrame()">📸 Capture This Frame</button>
+                <button class="btn-yellow" onclick="autoExtractFrames()">⚡ Auto-Extract 10 Best Frames</button>
+              </div>
+
+              <small>Pause video at any moment and click "Capture This Frame"</small>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2>🖼️ Captured Frames</h2>
+            <p style="font-size: 13px; color: #9ca3af;">Click any frame to use it in Thumbnail or Graphics creator</p>
+
+            <div id="framesContainer">
+              <p style="text-align: center; color: #6b7280; padding: 40px;">
+                No frames captured yet.<br>Upload a video to get started!
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- THUMBNAIL MAKER SECTION -->
+      <div id="thumbnail" class="section">
+        <div class="grid">
+          <div class="panel">
+            <h2>🎨 Thumbnail Settings</h2>
+
+            <label>Title text (short and loud)</label>
+            <input id="titleInput" type="text" placeholder="INSANE OVERTAKE" value="WATCH THIS!">
+
+            <label>Text color</label>
+            <input id="textColor" type="color" value="#facc15" class="color-picker">
+            <div class="preset-colors">
+              <div class="preset-color" style="background: #facc15;" onclick="setColor('#facc15')"></div>
+              <div class="preset-color" style="background: #ef4444;" onclick="setColor('#ef4444')"></div>
+              <div class="preset-color" style="background: #22c55e;" onclick="setColor('#22c55e')"></div>
+              <div class="preset-color" style="background: #3b82f6;" onclick="setColor('#3b82f6')"></div>
+              <div class="preset-color" style="background: #ffffff;" onclick="setColor('#ffffff')"></div>
+              <div class="preset-color" style="background: #a855f7;" onclick="setColor('#a855f7')"></div>
+            </div>
+
+            <label>Text position</label>
+            <select id="textPosition" onchange="drawThumbnail()">
+              <option value="bottom">Bottom</option>
+              <option value="top">Top</option>
+              <option value="center">Center</option>
+            </select>
+
+            <label>Background source</label>
+            <select id="bgSource" onchange="changeBgSource()">
+              <option value="captured">Use Captured Frame (from video)</option>
+              <option value="upload">Upload Image File</option>
+            </select>
+
+            <div id="uploadImageContainer" style="display: none;">
+              <label>Upload background image</label>
+              <input id="imageInput" type="file" accept="image/*">
+            </div>
+
+            <div id="capturedFrameHint">
+              <div class="info-box">
+                <p>✅ Using captured frame from your video!</p>
+                <p>Current frame: <span id="currentFrameInfo">None selected</span></p>
+              </div>
+            </div>
+
+            <label>Overlay darkness (0 = bright, 100 = dark)</label>
+            <input id="darknessSlider" type="range" min="0" max="100" value="65" oninput="updateDarkness(this.value)">
+            <small id="darknessValue">65% darkness</small>
+
+            <button onclick="drawThumbnail()">🔄 Update Preview</button>
+            <button class="btn-yellow" onclick="downloadThumbnail()">⬇️ Download Thumbnail (1280x720)</button>
+          </div>
+
+          <div class="panel">
+            <h2>👁️ Preview</h2>
+            <div class="preview">
+              <canvas id="thumbCanvas" width="1280" height="720"></canvas>
+            </div>
+            <small>Standard YouTube thumbnail size (1280x720)</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- GRAPHICS CREATOR SECTION -->
+      <div id="graphics" class="section">
+        <div class="grid">
+          <div class="panel">
+            <h2>🎨 Overlay Graphics Settings</h2>
+
+            <label>Graphic text</label>
+            <input id="graphicText" type="text" placeholder="EPIC MOMENT" value="AMAZING!">
+
+            <label>Text color</label>
+            <input id="graphicColor" type="color" value="#facc15" class="color-picker">
+            <div class="preset-colors">
+              <div class="preset-color" style="background: #facc15;" onclick="setGraphicColor('#facc15')"></div>
+              <div class="preset-color" style="background: #ef4444;" onclick="setGraphicColor('#ef4444')"></div>
+              <div class="preset-color" style="background: #22c55e;" onclick="setGraphicColor('#22c55e')"></div>
+              <div class="preset-color" style="background: #3b82f6;" onclick="setGraphicColor('#3b82f6')"></div>
+              <div class="preset-color" style="background: #ffffff;" onclick="setGraphicColor('#ffffff')"></div>
+            </div>
+
+            <label>Text style</label>
+            <select id="graphicStyle" onchange="drawGraphic()">
+              <option value="bold">Bold Impact</option>
+              <option value="gradient">Gradient Glow</option>
+              <option value="neon">Neon Style</option>
+              <option value="minimal">Minimal Clean</option>
+            </select>
+
+            <label>Background source</label>
+            <select id="graphicBgSource" onchange="changeGraphicBgSource()">
+              <option value="captured">Use Captured Frame (from video)</option>
+              <option value="upload">Upload Image File</option>
+              <option value="solid">Solid/Gradient Background</option>
+            </select>
+
+            <div id="graphicUploadContainer" style="display: none;">
+              <label>Upload background image</label>
+              <input id="graphicImageInput" type="file" accept="image/*">
+            </div>
+
+            <div id="graphicSolidContainer" style="display: none;">
+              <label>Background type</label>
+              <select id="graphicBg" onchange="drawGraphic()">
+                <option value="transparent">Transparent (PNG)</option>
+                <option value="dark">Dark Box</option>
+                <option value="gradient">Color Gradient</option>
+              </select>
+            </div>
+
+            <div id="capturedFrameHintGraphic">
+              <div class="info-box">
+                <p>✅ Using captured frame from your video!</p>
+                <p>Current frame: <span id="currentFrameInfoGraphic">None selected</span></p>
+              </div>
+            </div>
+
+            <button class="btn-blue" onclick="drawGraphic()">🎨 Update Graphic</button>
+            <button class="btn-yellow" onclick="downloadGraphic()">⬇️ Download Graphic (1080x1080)</button>
+          </div>
+
+          <div class="panel">
+            <h2>👁️ Preview</h2>
+            <div class="preview">
+              <canvas id="graphicCanvas" width="1080" height="1080"></canvas>
+            </div>
+            <small>Square format (1080x1080) - Perfect for video overlays</small>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <script>
+      // Global state
+      let capturedFrames = [];
+      let selectedFrame = null;
+      let videoElement = null;
+      let loadedImage = null;
+      let loadedGraphicImage = null;
+
+      // ===================================================================
+      // VIDEO FRAME EXTRACTION
+      // ===================================================================
+
+      const videoInput = document.getElementById('videoInput');
+      const videoPlayer = document.getElementById('videoPlayer');
+      const videoPlayerContainer = document.getElementById('videoPlayerContainer');
+      const framesContainer = document.getElementById('framesContainer');
+
+      videoInput.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+          const url = URL.createObjectURL(file);
+          videoPlayer.src = url;
+          videoPlayerContainer.style.display = 'block';
+          videoElement = videoPlayer;
+
+          // Clear previous frames
+          capturedFrames = [];
+          updateFramesDisplay();
+        }
+      });
+
+      function captureCurrentFrame() {
+        if (!videoElement) {
+          alert('Please upload a video first!');
+          return;
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = videoElement.videoWidth;
+        canvas.height = videoElement.videoHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(videoElement, 0, 0);
+
+        const frameData = {
+          dataURL: canvas.toDataURL('image/jpeg', 0.9),
+          timestamp: videoElement.currentTime,
+          index: capturedFrames.length
+        };
+
+        capturedFrames.push(frameData);
+        updateFramesDisplay();
+
+        // Auto-select this frame
+        selectFrame(capturedFrames.length - 1);
+      }
+
+      function autoExtractFrames() {
+        if (!videoElement) {
+          alert('Please upload a video first!');
+          return;
+        }
+
+        framesContainer.innerHTML = '<div class="loading">⚡ Extracting best frames... Please wait...</div>';
+
+        const duration = videoElement.duration;
+        const frameCount = 10;
+        const interval = duration / (frameCount + 1);
+
+        capturedFrames = [];
+        let currentFrame = 0;
+
+        function extractNext() {
+          if (currentFrame >= frameCount) {
+            updateFramesDisplay();
+            selectFrame(0);
+            return;
+          }
+
+          const time = interval * (currentFrame + 1);
+          videoElement.currentTime = time;
+
+          videoElement.onseeked = function() {
+            const canvas = document.createElement('canvas');
+            canvas.width = videoElement.videoWidth;
+            canvas.height = videoElement.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(videoElement, 0, 0);
+
+            capturedFrames.push({
+              dataURL: canvas.toDataURL('image/jpeg', 0.9),
+              timestamp: time,
+              index: currentFrame
+            });
+
+            currentFrame++;
+            extractNext();
+          };
+        }
+
+        extractNext();
+      }
+
+      function updateFramesDisplay() {
+        if (capturedFrames.length === 0) {
+          framesContainer.innerHTML = '<p style="text-align: center; color: #6b7280; padding: 40px;">No frames captured yet.<br>Upload a video to get started!</p>';
+          return;
+        }
+
+        let html = '<div class="frame-grid">';
+        capturedFrames.forEach((frame, index) => {
+          const selected = selectedFrame && selectedFrame.index === index ? 'selected' : '';
+          html += `
+            <div class="frame-thumb ${selected}" onclick="selectFrame(${index})">
+              <img src="${frame.dataURL}" alt="Frame ${index + 1}">
+              <div class="frame-time">${formatTime(frame.timestamp)}</div>
+            </div>
+          `;
+        });
+        html += '</div>';
+        framesContainer.innerHTML = html;
+      }
+
+      function selectFrame(index) {
+        selectedFrame = capturedFrames[index];
+        updateFramesDisplay();
+
+        // Update thumbnail and graphic
+        const img = new Image();
+        img.onload = function() {
+          loadedImage = img;
+          loadedGraphicImage = img;
+          drawThumbnail();
+          drawGraphic();
+
+          // Update info
+          const timeStr = formatTime(selectedFrame.timestamp);
+          document.getElementById('currentFrameInfo').textContent = `Frame at ${timeStr}`;
+          document.getElementById('currentFrameInfoGraphic').textContent = `Frame at ${timeStr}`;
+        };
+        img.src = selectedFrame.dataURL;
+      }
+
+      function formatTime(seconds) {
+        const min = Math.floor(seconds / 60);
+        const sec = Math.floor(seconds % 60);
+        return `${min}:${sec.toString().padStart(2, '0')}`;
+      }
+
+      // ===================================================================
+      // THUMBNAIL MAKER
+      // ===================================================================
+
+      const titleInput = document.getElementById("titleInput");
+      const imageInput = document.getElementById("imageInput");
+      const textColor = document.getElementById("textColor");
+      const textPosition = document.getElementById("textPosition");
+      const darknessSlider = document.getElementById("darknessSlider");
+      const bgSource = document.getElementById("bgSource");
+      const canvas = document.getElementById("thumbCanvas");
+      const ctx = canvas.getContext("2d");
+
+      function changeBgSource() {
+        if (bgSource.value === 'upload') {
+          document.getElementById('uploadImageContainer').style.display = 'block';
+          document.getElementById('capturedFrameHint').style.display = 'none';
+        } else {
+          document.getElementById('uploadImageContainer').style.display = 'none';
+          document.getElementById('capturedFrameHint').style.display = 'block';
+          drawThumbnail();
+        }
+      }
+
+      function setColor(color) {
+        textColor.value = color;
+        drawThumbnail();
+      }
+
+      function updateDarkness(value) {
+        document.getElementById('darknessValue').textContent = value + '% darkness';
+        drawThumbnail();
+      }
+
+      function hexToRgb(hex) {
+        const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+        return result ? {
+          r: parseInt(result[1], 16),
+          g: parseInt(result[2], 16),
+          b: parseInt(result[3], 16)
+        } : {r: 250, g: 204, b: 21};
+      }
+
+      function drawThumbnail() {
+        ctx.fillStyle = "#000";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const useImage = bgSource.value === 'upload' ? loadedImage : (selectedFrame ? loadedImage : null);
+
+        if (useImage) {
+          const ratio = Math.max(
+            canvas.width / useImage.width,
+            canvas.height / useImage.height
+          );
+          const newWidth = useImage.width * ratio;
+          const newHeight = useImage.height * ratio;
+          const x = (canvas.width - newWidth) / 2;
+          const y = (canvas.height - newHeight) / 2;
+
+          const darkness = darknessSlider.value / 100;
+          ctx.filter = `brightness(${1 - darkness * 0.5}) saturate(1.2)`;
+          ctx.drawImage(useImage, x, y, newWidth, newHeight);
+          ctx.filter = "none";
+        }
+
+        const pos = textPosition.value;
+        if (pos === 'bottom') {
+          const gradient = ctx.createLinearGradient(0, canvas.height - 300, 0, canvas.height);
+          gradient.addColorStop(0, "rgba(0,0,0,0)");
+          gradient.addColorStop(1, "rgba(0,0,0,0.85)");
+          ctx.fillStyle = gradient;
+          ctx.fillRect(0, canvas.height - 300, canvas.width, 300);
+        } else if (pos === 'top') {
+          const gradient = ctx.createLinearGradient(0, 0, 0, 300);
+          gradient.addColorStop(0, "rgba(0,0,0,0.85)");
+          gradient.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = gradient;
+          ctx.fillRect(0, 0, canvas.width, 300);
+        }
+
+        const text = (titleInput.value || "WATCH THIS!").toUpperCase();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = "900 110px Impact, Arial Black, sans-serif";
+
+        const maxWidth = canvas.width - 160;
+        const words = text.split(" ");
+        let line = "";
+        const lines = [];
+
+        for (let i = 0; i < words.length; i++) {
+          const testLine = line + words[i] + " ";
+          const metrics = ctx.measureText(testLine);
+          if (metrics.width > maxWidth && i > 0) {
+            lines.push(line);
+            line = words[i] + " ";
+          } else {
+            line = testLine;
+          }
+        }
+        lines.push(line);
+
+        const lineHeight = 100;
+        let startY;
+        if (pos === 'bottom') {
+          startY = canvas.height - 150 - (lines.length - 1) * (lineHeight / 2);
+        } else if (pos === 'top') {
+          startY = 150;
+        } else {
+          startY = canvas.height / 2 - (lines.length - 1) * (lineHeight / 2);
+        }
+
+        const color = hexToRgb(textColor.value);
+
+        lines.forEach((l, index) => {
+          const y = startY + index * lineHeight;
+          ctx.lineWidth = 16;
+          ctx.strokeStyle = "#000000";
+          ctx.strokeText(l, canvas.width / 2, y);
+          ctx.fillStyle = `rgb(${color.r}, ${color.g}, ${color.b})`;
+          ctx.fillText(l, canvas.width / 2, y);
+        });
+      }
+
+      function downloadThumbnail() {
+        const link = document.createElement("a");
+        link.download = "youtube_thumbnail.png";
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+      }
+
+      imageInput.addEventListener("change", (event) => {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            loadedImage = img;
+            drawThumbnail();
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      textColor.addEventListener("change", drawThumbnail);
+      darknessSlider.addEventListener("input", drawThumbnail);
+
+      // ===================================================================
+      // GRAPHICS CREATOR
+      // ===================================================================
+
+      const graphicText = document.getElementById("graphicText");
+      const graphicColor = document.getElementById("graphicColor");
+      const graphicStyle = document.getElementById("graphicStyle");
+      const graphicBg = document.getElementById("graphicBg");
+      const graphicImageInput = document.getElementById("graphicImageInput");
+      const graphicBgSource = document.getElementById("graphicBgSource");
+      const graphicCanvas = document.getElementById("graphicCanvas");
+      const gctx = graphicCanvas.getContext("2d");
+
+      function changeGraphicBgSource() {
+        const source = graphicBgSource.value;
+        if (source === 'upload') {
+          document.getElementById('graphicUploadContainer').style.display = 'block';
+          document.getElementById('graphicSolidContainer').style.display = 'none';
+          document.getElementById('capturedFrameHintGraphic').style.display = 'none';
+        } else if (source === 'solid') {
+          document.getElementById('graphicUploadContainer').style.display = 'none';
+          document.getElementById('graphicSolidContainer').style.display = 'block';
+          document.getElementById('capturedFrameHintGraphic').style.display = 'none';
+        } else {
+          document.getElementById('graphicUploadContainer').style.display = 'none';
+          document.getElementById('graphicSolidContainer').style.display = 'none';
+          document.getElementById('capturedFrameHintGraphic').style.display = 'block';
+        }
+        drawGraphic();
+      }
+
+      function setGraphicColor(color) {
+        graphicColor.value = color;
+        drawGraphic();
+      }
+
+      function drawGraphic() {
+        const size = 1080;
+
+        // Determine background source
+        const source = graphicBgSource.value;
+
+        if (source === 'captured' && selectedFrame) {
+          // Use captured frame
+          const img = loadedGraphicImage;
+          if (img) {
+            const ratio = Math.max(size / img.width, size / img.height);
+            const newWidth = img.width * ratio;
+            const newHeight = img.height * ratio;
+            const x = (size - newWidth) / 2;
+            const y = (size - newHeight) / 2;
+
+            gctx.filter = "blur(10px) brightness(0.4)";
+            gctx.drawImage(img, x, y, newWidth, newHeight);
+            gctx.filter = "none";
+          }
+        } else if (source === 'upload' && loadedGraphicImage) {
+          // Use uploaded image
+          const img = loadedGraphicImage;
+          const ratio = Math.max(size / img.width, size / img.height);
+          const newWidth = img.width * ratio;
+          const newHeight = img.height * ratio;
+          const x = (size - newWidth) / 2;
+          const y = (size - newHeight) / 2;
+
+          gctx.filter = "blur(10px) brightness(0.4)";
+          gctx.drawImage(img, x, y, newWidth, newHeight);
+          gctx.filter = "none";
+        } else {
+          // Solid background
+          if (graphicBg.value === 'transparent') {
+            gctx.clearRect(0, 0, size, size);
+          } else if (graphicBg.value === 'dark') {
+            gctx.fillStyle = "rgba(0, 0, 0, 0.75)";
+            gctx.fillRect(0, 0, size, size);
+          } else if (graphicBg.value === 'gradient') {
+            const gradient = gctx.createLinearGradient(0, 0, size, size);
+            gradient.addColorStop(0, "#1a1a2e");
+            gradient.addColorStop(0.5, "#16213e");
+            gradient.addColorStop(1, "#0f3460");
+            gctx.fillStyle = gradient;
+            gctx.fillRect(0, 0, size, size);
+          }
+        }
+
+        const text = (graphicText.value || "AMAZING!").toUpperCase();
+        const style = graphicStyle.value;
+        const color = hexToRgb(graphicColor.value);
+
+        gctx.textAlign = "center";
+        gctx.textBaseline = "middle";
+
+        if (style === 'bold') {
+          gctx.font = "900 180px Impact, Arial Black, sans-serif";
+          gctx.lineWidth = 20;
+          gctx.strokeStyle = "#000000";
+          gctx.strokeText(text, size / 2, size / 2);
+          gctx.fillStyle = `rgb(${color.r}, ${color.g}, ${color.b})`;
+          gctx.fillText(text, size / 2, size / 2);
+
+        } else if (style === 'gradient') {
+          gctx.font = "900 180px Impact, Arial Black, sans-serif";
+          const gradient = gctx.createLinearGradient(0, 0, size, size);
+          gradient.addColorStop(0, "#facc15");
+          gradient.addColorStop(0.5, "#f97316");
+          gradient.addColorStop(1, "#ef4444");
+          gctx.lineWidth = 20;
+          gctx.strokeStyle = "#000000";
+          gctx.strokeText(text, size / 2, size / 2);
+          gctx.fillStyle = gradient;
+          gctx.fillText(text, size / 2, size / 2);
+
+        } else if (style === 'neon') {
+          gctx.font = "900 180px Arial Black, sans-serif";
+          gctx.shadowBlur = 40;
+          gctx.shadowColor = `rgb(${color.r}, ${color.g}, ${color.b})`;
+          for (let i = 0; i < 3; i++) {
+            gctx.strokeStyle = `rgb(${color.r}, ${color.g}, ${color.b})`;
+            gctx.lineWidth = 8;
+            gctx.strokeText(text, size / 2, size / 2);
+          }
+          gctx.fillStyle = "#ffffff";
+          gctx.fillText(text, size / 2, size / 2);
+          gctx.shadowBlur = 0;
+
+        } else if (style === 'minimal') {
+          gctx.font = "700 160px Arial, sans-serif";
+          gctx.fillStyle = `rgb(${color.r}, ${color.g}, ${color.b})`;
+          gctx.fillText(text, size / 2, size / 2);
+        }
+      }
+
+      function downloadGraphic() {
+        const link = document.createElement("a");
+        link.download = "youtube_graphic.png";
+        link.href = graphicCanvas.toDataURL("image/png");
+        link.click();
+      }
+
+      graphicImageInput.addEventListener("change", (event) => {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            loadedGraphicImage = img;
+            drawGraphic();
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      graphicColor.addEventListener("change", drawGraphic);
+
+      // ===================================================================
+      // TAB SWITCHING
+      // ===================================================================
+
+      function showSection(sectionId) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.getElementById(sectionId).classList.add('active');
+        event.target.classList.add('active');
+      }
+
+      // Initial draws
+      drawThumbnail();
+      drawGraphic();
+    </script>
+  
+    <!-- SUPPORT & MONETIZATION SECTION -->
+    <div style="background: linear-gradient(135deg, #1e293b, #0f172a); padding: 30px 20px; margin-top: 40px; text-align: center; border-radius: 16px; border: 2px solid #22c55e;">
+      <h2 style="color: #facc15; margin-top: 0;">💚 Love This Free Tool?</h2>
+      <p style="color: #cbd5e1; font-size: 16px;">Help keep it free and ad-free with your support!</p>
+
+      <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap; margin-top: 20px;">
+        <!-- Buy Me a Coffee Button -->
+        <a href="https://buymeacoffee.com/YOURNAME" target="_blank" 
+           style="background: #facc15; color: #000; padding: 14px 28px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 15px; box-shadow: 0 4px 12px rgba(250, 204, 21, 0.3); transition: all 0.3s;">
+          ☕ Buy Me a Coffee
+        </a>
+
+        <!-- UPI Donation -->
+        <div style="background: #1e293b; padding: 14px 28px; border-radius: 8px; border: 2px solid #22c55e;">
+          <div style="color: #22c55e; font-weight: 700; font-size: 15px;">💰 UPI: yourname@paytm</div>
+          <small style="color: #9ca3af;">Any amount helps! ₹10, ₹50, ₹100</small>
+        </div>
+      </div>
+
+      <div style="margin-top: 25px; padding-top: 20px; border-top: 1px solid #334155;">
+        <h3 style="color: #22c55e; font-size: 18px;">🎥 Recommended Tools for Creators</h3>
+        <div style="display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; margin-top: 15px;">
+
+          <a href="https://www.amazon.in/b?node=1389401031&tag=YOURTAG" target="_blank"
+             style="background: #3b82f6; color: #fff; padding: 10px 20px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 14px;">
+            📱 Video Editing Gear
+          </a>
+
+          <a href="https://www.amazon.in/b?node=1389396031&tag=YOURTAG" target="_blank"
+             style="background: #ef4444; color: #fff; padding: 10px 20px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 14px;">
+            💡 Ring Lights & Equipment
+          </a>
+
+          <a href="https://www.amazon.in/b?node=976419031&tag=YOURTAG" target="_blank"
+             style="background: #a855f7; color: #fff; padding: 10px 20px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 14px;">
+            🎤 Microphones
+          </a>
+        </div>
+        <small style="display: block; margin-top: 10px; color: #9ca3af;">
+          We earn a small commission if you purchase through these links (at no extra cost to you)
+        </small>
+      </div>
+    </div>
+
+    <!-- Floating Support Button -->
+    <a href="https://buymeacoffee.com/YOURNAME" target="_blank"
+       style="position: fixed; bottom: 20px; right: 20px; background: #facc15; color: #000; padding: 12px 20px; border-radius: 50px; text-decoration: none; font-weight: 700; font-size: 14px; box-shadow: 0 4px 20px rgba(250, 204, 21, 0.4); z-index: 1000; transition: all 0.3s;"
+       onmouseover="this.style.transform='scale(1.05)'; this.style.boxShadow='0 6px 25px rgba(250, 204, 21, 0.6)';"
+       onmouseout="this.style.transform='scale(1)'; this.style.boxShadow='0 4px 20px rgba(250, 204, 21, 0.4)';">
+      ☕ Support
+    </a>
+
+  </body>
+</html>
